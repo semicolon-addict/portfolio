@@ -1,0 +1,30 @@
+{
+  "name": "rugved-portfolio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:preview": "vite build --mode single",
+    "preview": "vite preview",
+    "font": "node scripts/make-font.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.0",
+    "@fontsource-variable/inter": "^6.0.0",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@fontsource/fredoka": "^6.0.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "opentype.js": "^2.0.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "wawoff2": "^2.0.1"
+  }
+}

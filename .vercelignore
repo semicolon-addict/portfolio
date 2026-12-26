@@ -1,0 +1,4 @@
+# Upload only the finished site.
+/*
+!/dist
+!/vercel.json

@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-preview
+.vercel
+
+# Kept on this computer only
+/reference
+/rugved-portfolio
+/rugved-portfolio.zip
+/.claude
