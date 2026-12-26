@@ -3,7 +3,7 @@
 export const NAME = 'Rugved Dhable'
 export const ROLE = 'Full-stack developer from Pune'
 export const EMAIL = 'rugveddhable@gmail.com'
-export const LINKEDIN = 'https://www.linkedin.com/in/rugveddhable'
+export const LINKEDIN = 'https://www.linkedin.com/in/rugved-dhable'
 export const GITHUB = '' // add the address here and the link appears
 export const FIVERR = 'https://www.fiverr.com/rugved_dhabale' // opened by Freelance
 export const RESUME = 'Rugved_S_Dhable.pdf' // a file in public/, downloaded by Full-time
