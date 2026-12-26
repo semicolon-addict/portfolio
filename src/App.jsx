@@ -6,7 +6,7 @@ import Scene, { FOV } from './scene/Scene.jsx'
 import { NAME as RISE, SETTLED } from './scene/motion.js'
 import { Dock, MenuBar } from './Desktop.jsx'
 import { Contact, Experience, Projects, Skills } from './Pages.jsx'
-import { GITHUB, NAME, ROLE } from './content.js'
+import { ASK, GITHUB, NAME, ROLE } from './content.js'
 
 const touch = window.matchMedia('(hover: none)').matches
 const small = window.matchMedia('(max-width: 760px), (pointer: coarse)').matches
@@ -94,6 +94,7 @@ export default function App() {
       <Dock />
       <div className="band" aria-hidden="true" />
       <div className="seat" aria-hidden="true" />
+      <p className="say" aria-hidden="true"><span>{ASK}</span></p>
       <div className={ready ? 'stage on' : 'stage'} aria-hidden="true">
         <Fallback onFail={fail}>
           {params.has('flat') && <Broken />}

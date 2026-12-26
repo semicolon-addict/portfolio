@@ -31,6 +31,7 @@ Needs Node.js 22 or newer.
 | `src/Desktop.jsx`, `src/wallpaper.svg` | The macOS menu bar, Dock, windows and wallpaper |
 | `src/App.jsx`, `src/style.css` | The page around the 3D, and its look |
 | `src/scene/Scene.jsx` | Moves the head down the page and picks its mood |
+| `src/scene/attention.js` | When he looks at the visitor and when he follows the mouse (10 seconds, set by `FOLLOW`), and when he asks his question (words in `ASK` in `src/content.js`) |
 | `src/scene/Words.jsx`, `strokes.js`, `ink.js` | The script "hello" and "thank you" |
 | `src/scene/motion.js` | How the head springs up, when each text appears, and the face during the move to Skills and for each footer link |
 

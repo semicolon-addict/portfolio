@@ -24,5 +24,6 @@ export const EXPRESSIONS = {
   overjoyed: mood('Overjoyed', { jaw: 0.78, teeth: 1, smile: 1, width: 1.14, browL: 0.22, browR: 0.22, slant: 0.1, pitch: -0.1, roll: -0.08 }),
   proud: mood('Proud', { smile: 0.8, width: 1.02, browL: 0.05, browR: 0.05, pitch: -0.13, roll: -0.03 }),
   eager: mood('Eager', { jaw: 0.3, teeth: 1, smile: 0.95, width: 1.05, browL: 0.15, browR: 0.15, pitch: -0.05, roll: 0.06 }),
+  curious: mood('Curious', { smile: 0.95, width: 1.04, browL: 0.05, browR: 0.09, eyes: 1.06, pitch: -0.04, roll: 0.06 }),
   playful: mood('Playful', { jaw: 0.12, teeth: 1, smile: 1, width: 1.12, browL: 0.16, browR: 0.02, roll: -0.15 }),
 }

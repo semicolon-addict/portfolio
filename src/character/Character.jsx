@@ -157,7 +157,7 @@ const SKIN_GLOW = 0.74
 const SKIN_LIT = 0.24
 const HIGH = 3 // where the graduation cap waits, out of sight above him
 
-export default function Character({ expression = 'relaxed', lively = true, detail = 1, wearing = true, glasses: pair = 'shades', hat = false, wind, ...props }) {
+export default function Character({ expression = 'relaxed', lively = true, detail = 1, wearing = true, glasses: pair = 'shades', hat = false, wind, gaze: aim, flash, ...props }) {
   const data = use(headData)
   const parts = useMemo(
     () => ({
@@ -226,14 +226,15 @@ export default function Character({ expression = 'relaxed', lively = true, detai
     [mats, parts],
   )
 
-  useFrame(({ clock, pointer }, delta) => {
+  useFrame(({ clock }, delta) => {
     const e = now.current
     const goal = EXPRESSIONS[expression].values
     const k = 1 - Math.exp(-Math.min(delta, 0.1) * 9)
     for (const key in goal) e[key] = Math.abs(goal[key] - e[key]) < 0.0004 ? goal[key] : lerp(e[key], goal[key], k)
 
     const time = lively ? clock.elapsedTime : 0
-    const twitch = 0.02 * Math.max(0, Math.sin(time * 0.9) * 4 - 3) // brows flick up now and then
+    // The brows flick up now and then, and flash when he asks his question.
+    const twitch = 0.02 * Math.max(0, Math.sin(time * 0.9) * 4 - 3) + (lively && flash ? 0.2 * flash.current : 0)
 
     tilt.current.rotation.set(e.pitch, 0, e.roll)
     // Pushed up, the glasses clear the brow and rest on the hair.
@@ -261,13 +262,20 @@ export default function Character({ expression = 'relaxed', lively = true, detai
     gradCap.current.position.y = h.y
     mats.hair.uniforms.hat.value.set(h.y, smooth(0.7, 0, h.y))
     tassel.current.rotation.set(lively ? 0.05 * Math.sin(time * 1.7) : 0, 0, clamp(h.speed * 0.05, -0.5, 0.5) - e.roll + (lively ? 0.07 * Math.sin(time * 2.1) : 0))
-    // A quick blink every few seconds, and eyes that follow the cursor.
+    // A quick blink every few seconds, and eyes that look where the scene says.
+    if (aim) {
+      const { x, y, contact } = aim.current
+      look.set(clamp(x, -9, 9), clamp(y + e.pitch * 60 * contact, -7, 7))
+    }
     const beat = time % 4.3
     const blink = lively && beat > 4.12 ? Math.abs(Math.cos(((beat - 4.12) / 0.18) * Math.PI)) : 1
     ;[mats.eyeL, mats.eyeR].forEach((m, i) => {
       const { open, gaze } = m.uniforms
       open.value = clamp(e.lids * blink * (1 - Math.min(1, change * 1.15)))
-      if (lively) gaze.value.lerp(look.set((i ? 1 : -1) * pointer.x * 7, pointer.y * 5), k)
+      if (lively) {
+        gaze.value.x = lerp(gaze.value.x, (i ? 1 : -1) * look.x, k)
+        gaze.value.y = lerp(gaze.value.y, look.y, k)
+      }
       eyes.current[i].scale.set(e.eyes, e.eyes, 1)
     })
     if (skull.current) skull.current.morphTargetInfluences[0] = e.jaw

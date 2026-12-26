@@ -1,10 +1,11 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import Character from '../character/Character.jsx'
 import Lights from '../character/Lights.jsx'
-import { clamp, lerp, smooth } from '../character/shape.js'
+import { CROWN, clamp, lerp, smooth } from '../character/shape.js'
 import { HELLO_WIDTH, Hello, ThankYou, thankSize } from './Words.jsx'
+import { browFlash, createQuestion, watchMouse } from './attention.js'
 import { LINK_GLASSES, LINK_MOODS, SETTLED, heightAt, openingMood, scrollMood } from './motion.js'
 
 export const FOV = 18 // a long lens, like the portrait
@@ -34,7 +35,7 @@ const find = (selector) => document.querySelector(selector)
 export default function Scene({ clock, look, calm, quality, onReady }) {
   const layout = useLayout()
   const three = useThree()
-  const { camera, pointer } = three
+  const { camera } = three
   if (import.meta.env.DEV) window.three = three // for measuring in the console
   const [hat, setHat] = useState(false)
   const [glasses, setGlasses] = useState('shades')
@@ -46,10 +47,22 @@ export default function Scene({ clock, look, calm, quality, onReady }) {
   const written = useRef(0)
   const wind = useRef(0)
   const room = useRef(0)
+  const mouse = useRef(null)
+  const attention = useRef(0) // 0 looks at the visitor, 1 at the mouse
+  const question = useRef(null)
+  const flash = useRef(0) // eyebrows
+  const gaze = useRef({ x: 0, y: 0, contact: 1 }) // for the eyes
   const frames = useRef(0)
   const smoothY = useRef(null)
   const zone = useRef('')
   const dom = useRef(null)
+
+  useEffect(() => {
+    if (calm) return
+    mouse.current = watchMouse()
+    if (import.meta.env.DEV) window.gaze = { attention, gaze, turn, mouse }
+    return () => mouse.current.stop()
+  }, [calm])
 
   useFrame((_, delta) => {
     // Give the first frames time to compile before the clock starts.
@@ -59,7 +72,7 @@ export default function Scene({ clock, look, calm, quality, onReady }) {
     const t = c.t
     const dt = Math.min(delta, 0.1)
 
-    dom.current ??= { name: find('.name'), seat: find('.seat'), thanks: find('.thanks'), last: find('.last'), end: find('#contact'), moods: document.querySelectorAll('[data-mood]') }
+    dom.current ??= { name: find('.name'), seat: find('.seat'), thanks: find('.thanks'), last: find('.last'), say: find('.say'), bar: find('header'), end: find('#contact'), moods: document.querySelectorAll('[data-mood]') }
     const d = dom.current
     const vh = window.innerHeight
     const y = window.scrollY
@@ -92,6 +105,11 @@ export default function Scene({ clock, look, calm, quality, onReady }) {
       studied = 'hat' in current.dataset
     }
     if (next === 'end') face = LINK_MOODS[look]
+    // Back from the mouse, he asks the visitor a question.
+    question.current ??= createQuestion()
+    const asked = question.current.update(performance.now() / 1000, !!mouse.current?.following(), c.running && t > SETTLED && (next === 'hero' || next === 'pages'))
+    flash.current = calm ? 0 : browFlash(asked)
+    if (asked >= 0) face = 'curious'
     if (face !== mood) setMood(face)
     if (studied !== hat) setHat(studied)
     const pair = studied ? 'none' : (next === 'end' && LINK_GLASSES[look]) || 'shades'
@@ -111,20 +129,56 @@ export default function Scene({ clock, look, calm, quality, onReady }) {
     rider.current.position.set(at.x, at.y + sway * at.size, 0)
     rider.current.scale.setScalar(at.size)
 
+    // ---- the message, over his head or beside it where the menu is too close
+    const { say, bar } = d
+    if (say.classList.contains('on') !== asked >= 0) say.classList.toggle('on', asked >= 0)
+    if (asked >= 0) {
+      const wide = document.documentElement.clientWidth
+      const px = (at.x + layout.side) / unit
+      const top = (layout.tall - at.y - (CROWN + 0.04 + 0.3 * room.current) * at.size) / unit
+      const menu = bar.getBoundingClientRect().bottom + 4
+      const ear = px + (1.32 * at.size) / unit
+      const space = wide - ear - 8
+      const beside = top - 14 < menu && space > 96
+      say.classList.toggle('beside', beside)
+      if (beside) {
+        say.style.setProperty('--space', `${space}px`)
+        say.style.transform = `translate(${ear}px, ${(layout.tall - at.y) / unit}px) translateY(-50%)`
+      } else {
+        const half = say.offsetWidth / 2 + 10
+        const x = clamp(px, half, wide - half)
+        say.style.setProperty('--tail', `${px - x}px`)
+        say.style.transform = `translate(${x}px, ${Math.max(top, menu + say.offsetHeight + 8)}px) translate(-50%, -100%)`
+      }
+    }
+
     // The wind blows for exactly as long as he is on the move, in small gusts.
     const blow = calm ? 0 : smooth(0, 0.25, p) * (1 - smooth(0.75, 1, p))
     wind.current = blow * (0.88 + 0.12 * Math.sin(t * 11) * Math.sin(t * 4.3))
 
-    // ---- which way it looks: towards the cursor
+    // ---- which way it looks: the visitor in the eye, or the mouse while it moves
+    // The visitor sits in front of the middle of the screen, where the camera is.
+    const far = layout.tall / TAN
+    const eyeY = -Math.atan2(at.x, far)
+    const eyeX = Math.atan2(at.y, far)
+    const m = mouse.current
+    if (m) m.awake = t > 1.6 // he is still jumping up before that
+    attention.current = lerp(attention.current, m?.following() ? 1 : 0, 1 - Math.exp(-dt * 4))
+    const follow = calm ? 0 : attention.current * smooth(1.6, SETTLED - 0.6, t)
+    // How far the mouse is from his face, not from the middle of the screen.
+    const mx = m ? clamp(m.x - at.x / layout.side, -1.3, 1.3) : 0
+    const my = m ? clamp(m.y - at.y / layout.tall, -1.3, 1.3) : 0
     const speed = (heightAt(t + 0.02) - heightAt(t - 0.02)) / 0.04
-    const follow = calm ? 0 : smooth(1.6, SETTLED - 0.6, t)
     const k = c.running ? 1 - Math.exp(-dt * 6) : 1
-    const inward = at.x > layout.side * 0.15 ? -0.1 : 0
-    const goalX = calm ? 0 : -clamp(speed * 0.03, -0.25, 0.25) - pointer.y * 0.14 * follow + Math.sin(t * 0.9) * 0.02
-    const goalY = inward + blow * 0.22 + (calm ? 0 : pointer.x * 0.3 * follow + Math.sin(t * 2.4) * 0.3 * (1 - smooth(0.4, 2.2, t)))
+    const goalX = eyeX + (calm ? 0 : -clamp(speed * 0.03, -0.25, 0.25) - my * 0.17 * follow + Math.sin(t * 0.9) * 0.02)
+    const goalY = eyeY + blow * 0.22 + (calm ? 0 : mx * 0.32 * follow + Math.sin(t * 2.4) * 0.3 * (1 - smooth(0.4, 2.2, t)))
     const goalZ = calm ? 0 : Math.sin(t * 0.7) * 0.025 - blow * 0.09
     const r = turn.current.rotation
     r.set(lerp(r.x, goalX, k), lerp(r.y, goalY, k), lerp(r.z, goalZ, k))
+    // While his head sways, his eyes stay on the visitor.
+    gaze.current.contact = 1 - follow
+    gaze.current.x = lerp((eyeY - r.y) * 60, mx * 7, follow)
+    gaze.current.y = lerp((r.x - eyeX) * 60, my * 5, follow)
     const s = calm ? 0 : clamp(speed * 0.008, -0.04, 0.05)
     turn.current.scale.set(1 - s * 0.5, 1 + s, 1 - s * 0.5)
 
@@ -150,7 +204,7 @@ export default function Scene({ clock, look, calm, quality, onReady }) {
       <Lights />
       <group ref={rider} position={[0, -9, 0]}>
         <group ref={turn}>
-          <Character expression={mood} glasses={glasses} hat={hat} lively={!calm} detail={quality.detail} wind={wind} />
+          <Character expression={mood} glasses={glasses} hat={hat} lively={!calm} detail={quality.detail} wind={wind} gaze={gaze} flash={flash} />
         </group>
       </group>
       <group ref={hello} scale={layout.hello.scale}><Hello clock={clock} calm={calm} /></group>

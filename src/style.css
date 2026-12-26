@@ -21,6 +21,16 @@ a { color: inherit; }
 .stage * { pointer-events: none !important; }
 .seat { position: fixed; right: var(--edge); top: 17vh; width: min(34vw, 560px); height: 62vh; visibility: hidden; }
 
+/* The message he sends when he looks back at the visitor. Scene.jsx places it. */
+.say { position: fixed; left: 0; top: 0; z-index: 4; padding-bottom: 9px; pointer-events: none; visibility: hidden; transition: visibility 0s 0.25s; }
+.say.on { visibility: visible; transition: none; }
+.say span { position: relative; display: block; padding: 7px 15px 8px; border-radius: 19px; background: #0a6fdc; color: #fff; font-size: 16px; line-height: 1.3; font-weight: 500; white-space: nowrap; box-shadow: 0 6px 20px #0006; opacity: 0; scale: 0.4; transform-origin: calc(50% + var(--tail, 0px)) 130%; transition: opacity 0.2s, scale 0.25s; }
+.say.on span { opacity: 1; scale: 1; transition: opacity 0.15s, scale 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.say span::after { content: ''; position: absolute; left: calc(50% + var(--tail, 0px)); bottom: -8px; width: 18px; height: 12px; translate: -50% 0; background: inherit; clip-path: path('M0 0H18C15 4 12 8 9 12C6 8 3 4 0 0Z'); }
+.say.beside { padding: 0 0 0 9px; }
+.say.beside span { max-width: min(130px, calc(var(--space) - 9px)); padding-inline: 10px; white-space: normal; font-size: 14px; transform-origin: -8% 50%; }
+.say.beside span::after { left: -8px; top: 50%; bottom: auto; width: 12px; height: 18px; translate: 0 -50%; clip-path: path('M12 0V18C8 15 4 12 0 9C4 6 8 3 12 0Z'); }
+
 /* ---- menu bar */
 header { position: fixed; inset: 0 0 auto; z-index: 4; display: flex; align-items: center; height: 32px; padding-inline: 12px; font-size: 14px; background: #14172a8c; backdrop-filter: blur(24px) saturate(1.6); }
 header nav { display: flex; }

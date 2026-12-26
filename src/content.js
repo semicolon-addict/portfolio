@@ -2,6 +2,7 @@
 // Projects can also have:  code: 'https://…', demo: 'https://…', image: 'file-in-public.jpg'
 export const NAME = 'Rugved Dhable'
 export const ROLE = 'Full-stack developer from Pune'
+export const ASK = 'Interested to know more?' // the message over his head
 export const EMAIL = 'rugveddhable@gmail.com'
 export const LINKEDIN = 'https://www.linkedin.com/in/rugved-dhable'
 export const GITHUB = '' // add the address here and the link appears
