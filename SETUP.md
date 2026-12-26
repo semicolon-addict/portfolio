@@ -52,9 +52,5 @@ the reduced-motion version and `?flat` shows the page without 3D.
 
 ## Hosting on Vercel
 
-The site is built here and only the finished `dist` folder is uploaded (see `.vercelignore` and `vercel.json`).
-
-1. Build: `node node_modules/vite/bin/vite.js build`
-2. Publish: `npx vercel deploy --prod`
-
-The address is rugved.tech.
+Import the GitHub repository on vercel.com. Vercel reads `vercel.json`, builds the site and publishes it,
+and does so again after every push to `main`. The address is rugved.tech.
