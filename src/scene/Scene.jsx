@@ -32,10 +32,10 @@ function useLayout() {
 // .seat, .thanks and .last from the document on every frame.
 const find = (selector) => document.querySelector(selector)
 
-export default function Scene({ clock, look, calm, quality, onReady }) {
+export default function Scene({ clock, look, calm, quality, onBuilt, onReady }) {
   const layout = useLayout()
   const three = useThree()
-  const { camera } = three
+  const { camera, gl, scene } = three
   if (import.meta.env.DEV) window.three = three // for measuring in the console
   const [hat, setHat] = useState(false)
   const [glasses, setGlasses] = useState('shades')
@@ -56,6 +56,22 @@ export default function Scene({ clock, look, calm, quality, onReady }) {
   const smoothY = useRef(null)
   const zone = useRef('')
   const dom = useRef(null)
+
+  // Everything is in place: let the graphics card prepare all its programs side by
+  // side before the first frame, so the page does not freeze on them one at a time.
+  useEffect(() => {
+    let done = false
+    const go = () => {
+      if (!done) onBuilt()
+      done = true
+    }
+    const late = setTimeout(go, 6000)
+    gl.compileAsync(scene, camera).then(go, go)
+    return () => {
+      done = true
+      clearTimeout(late)
+    }
+  }, [gl, scene, camera, onBuilt])
 
   useEffect(() => {
     if (calm) return

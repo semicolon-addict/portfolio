@@ -378,9 +378,21 @@ def add(name, a, dtype):
     offset += len(b)
 
 
+def pack(a, points):
+    """Reorders strand positions so they compress better, losing nothing: each point is kept
+    as the change in direction from the two before it, low bytes first, then high bytes.
+    headData.js puts them back."""
+    d = a.reshape(-1, points, 3).astype(np.int64)
+    d[:, 1:] = d[:, 1:] - d[:, :-1]
+    d[:, 2:] = d[:, 2:] - d[:, 1:-1]
+    return (d.transpose(1, 2, 0).reshape(-1) & 0xffff).astype('<u2').view('u1').reshape(-1, 2).T.reshape(-1)
+
+
+PACKED = {'hairPos': 10, 'beardPos': 4}  # points in each strand
 q = lambda a: np.clip(np.round(a * 8192), -32767, 32767)
 for name, (pts, col, wid) in (('hair', hair_set), ('beard', beard_set)):
-    add(name + 'Pos', q(pts), '<i2')
+    add(name + 'Pos', pack(q(pts), PACKED[name + 'Pos']), 'u1')
+    header[name + 'Pos'][1] //= 2  # counted in numbers, not bytes
     add(name + 'Col', np.round(col), 'u1')
     add(name + 'Wid', np.round(wid * 128), 'u1')
 pos, col, idx = under_layer()
@@ -389,7 +401,7 @@ add('capCol', np.round(col), 'u1')
 add('capIdx', idx, '<u2')
 grid = skin_grid()
 add('skin', np.round(np.clip(grid, 0, 255)), 'u1')
-json.dump({'blocks': header, 'crown': (CY - hw[0, 0]) / U, 'chin': (CY - hw[-1, 0]) / U,
+json.dump({'blocks': header, 'packed': PACKED, 'crown': (CY - hw[0, 0]) / U, 'chin': (CY - hw[-1, 0]) / U,
            'widths': [round(float(v), 5) for v in WIDTHS]}, open(os.path.join(ROOT, 'src/character/head.json'), 'w'))
 open(os.path.join(ROOT, 'src/character/head.bin'), 'wb').write(b''.join(blocks))
 print('hair', len(hair_set[0]), 'beard', len(beard_set[0]), 'bytes', offset)

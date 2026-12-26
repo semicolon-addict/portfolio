@@ -47,8 +47,10 @@ export default function App() {
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
   const [dpr, setDpr] = useState(sharp)
+  const [built, setBuilt] = useState(false)
   const [look, setLook] = useState('bye')
 
+  const onBuilt = useCallback(() => setBuilt(true), [])
   const start = useCallback(() => {
     setReady(true)
     if (!Number.isNaN(frozen)) clock.current = { t: frozen, running: false }
@@ -100,14 +102,16 @@ export default function App() {
           {params.has('flat') && <Broken />}
           <Canvas
             dpr={dpr}
+            frameloop={built ? 'always' : 'never'}
             camera={{ fov: FOV, near: 1, far: 80, position: [0, 0, 15] }}
             gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NoToneMapping }}
             eventSource={document.getElementById('root')}
             eventPrefix="client"
+            onCreated={({ gl }) => (gl.debug.checkShaderErrors = import.meta.env.DEV)}
           >
             {/* Slower computers draw fewer pixels, so the motion stays smooth. */}
             <PerformanceMonitor bounds={() => [40, 90]} onDecline={() => setDpr((v) => Math.max(1, v - 0.2))} />
-            <Scene clock={clock} look={look} calm={calm} quality={quality} onReady={start} />
+            <Scene clock={clock} look={look} calm={calm} quality={quality} onBuilt={onBuilt} onReady={start} />
           </Canvas>
         </Fallback>
       </div>
